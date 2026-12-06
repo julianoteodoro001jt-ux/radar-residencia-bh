@@ -1,87 +1,573 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Radar Residência BH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
   <style>
-    body { font-family: system-ui, sans-serif; background: #f4f6f8; color: #1f2937; margin: 0; padding: 20px; }
-    .container { max-width: 900px; margin: 0 auto; }
-    h1 { margin-bottom: 4px; color: #0f172a; }
-    .meta { color: #64748b; font-size: 0.9rem; margin-bottom: 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-top: 4px solid #cbd5e1; }
-    .card.destaque { border-top-color: #16a34a; background: #f0fdf4; }
-    .card h2 { margin: 0 0 8px; font-size: 1.15rem; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px; }
-    .badge.ok { background: #dcfce7; color: #166534; }
-    .badge.neutro { background: #e2e8f0; color: #475569; }
-    .badge.erro { background: #fee2e2; color: #991b1b; }
-    a { color: #2563eb; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    ul { padding-left: 18px; font-size: 0.9rem; }
-    label { display: block; font-size: 0.8rem; font-weight: 600; margin-top: 12px; color: #475569; }
-    input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; }
+    :root {
+      color-scheme: light;
+      --bg: #f2f5f5;
+      --surface: #ffffff;
+      --fg: #14262b;
+      --muted: #5b6e73;
+      --line: #d6dfe0;
+      --accent: #0b6b63;
+      --accent-fg: #ffffff;
+      --warn: #b45309;
+      --c-wait: #5b6e73;
+      --c-open: #1d5fb8;
+      --c-in: #12803a;
+      --c-done: #6d3fb5;
+      --c-out: #8a9a9e;
+      --font-display: "Space Grotesk", system-ui, sans-serif;
+      --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0e1a1d; --surface: #152428; --fg: #e4eeef; --muted: #96abb0; --line: #284147;
+        --accent: #4cc3b6; --accent-fg: #06201d; --warn: #f0b04f;
+        --c-wait: #96abb0; --c-open: #7fb2f5; --c-in: #5fd68a; --c-done: #b995f0; --c-out: #6d8187;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      padding-block: 28px 56px;
+      padding-left: max(16px, env(safe-area-inset-left, 0px));
+      padding-right: max(16px, env(safe-area-inset-right, 0px));
+    }
+    img { max-width: 100%; }
+    [hidden] { display: none !important; }
+    .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+    h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); line-height: 1.05; }
+    h2 { font-size: 1.1rem; }
+    .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .sub { color: var(--muted); max-width: 62ch; margin: 8px 0 0; }
+    .top { display: flex; flex-direction: column; gap: 10px; }
+    .notice { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 12px 14px; color: var(--muted); font-size: 13.5px; }
+    .notice b { color: var(--fg); font-weight: 600; }
+    .sync-bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 14px; }
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--accent); }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+    .stat { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; min-width: 0; }
+    .stat .n { font-family: var(--font-display); font-size: 1.9rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .stat .l { color: var(--muted); font-size: 12.5px; }
+    .countdown { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; border-left: 4px solid var(--warn); background: var(--surface); border-radius: 0 10px 10px 0; padding: 12px 16px; border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .countdown .big { font-family: var(--font-display); font-size: 1.7rem; font-weight: 600; color: var(--warn); font-variant-numeric: tabular-nums; }
+    .countdown .txt { color: var(--muted); min-width: 0; flex: 1 1 240px; }
+    .countdown .txt b { color: var(--fg); font-weight: 600; }
+
+    section.block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .tl { min-width: 620px; padding: 12px 14px 8px; }
+    .tl-head, .tl-row { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 10px; }
+    .tl-months { display: grid; grid-template-columns: repeat(6, 1fr); font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .tl-months span { padding: 2px 0 6px 4px; border-left: 1px solid var(--line); }
+    .tl-row { padding: 5px 0; border-top: 1px solid var(--line); }
+    .tl-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tl-track { position: relative; height: 18px; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc(100% / 6) 100%; }
+    .bar { position: absolute; top: 2px; height: 14px; border-radius: 3px; }
+    .bar.e { border: 1.5px solid var(--accent); background: transparent; top: 3px; height: 12px; }
+    .bar.p { background: var(--accent); opacity: .9; }
+    .bar.off { opacity: .25; }
+    .pin { position: absolute; top: 0; width: 4px; height: 18px; background: var(--warn); border-radius: 2px; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); padding: 6px 14px 12px; }
+    .legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+    .legend i.e { border: 1.5px solid var(--accent); }
+    .legend i.p { background: var(--accent); }
+    .legend i.k { background: var(--warn); width: 4px; }
+
+    .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .tools input[type=search], .tools select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-width: 0; }
+    .tools input[type=search] { flex: 1 1 220px; }
+    .tools select { flex: 0 1 220px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+    .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .card.out { opacity: .6; }
+    .card.radar-hit { border-color: var(--accent); }
+    .row1 { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+    .row1 .who { flex: 1 1 280px; min-width: 0; }
+    .row1 h3 { font-size: 1.02rem; overflow-wrap: anywhere; }
+    .period { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+    .radar-box { font-size: 13px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); border-radius: 8px; padding: 8px 12px; }
+    .radar-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .radar-box li { margin: 2px 0; }
+    .radar-box a { color: var(--accent); font-weight: 500; text-decoration: none; }
+    .radar-box a:hover { text-decoration: underline; }
+    .status { font: inherit; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 5px 10px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--surface)); background: color-mix(in srgb, var(--c) 13%, var(--surface)); color: var(--c); cursor: pointer; }
+    .status option { color: #14262b; background: #fff; }
+    .st-0 { --c: var(--c-wait); } .st-1 { --c: var(--c-open); } .st-2 { --c: var(--c-in); } .st-3 { --c: var(--c-done); } .st-4 { --c: var(--c-out); }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--fg); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+    .tag.more { background: transparent; color: var(--muted); border-style: dashed; }
+    .tag.hit { background: color-mix(in srgb, var(--c-in) 14%, var(--surface)); color: var(--c-in); border-color: color-mix(in srgb, var(--c-in) 35%, var(--surface)); font-weight: 600; }
+    .dates { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+    .dates b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { font: inherit; font-size: 13px; font-weight: 500; border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 8px; padding: 6px 12px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .btn.danger.arm { background: #b3261e; color: #fff; border-color: #b3261e; }
+    .detail { border-top: 1px dashed var(--line); padding-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12.5px; color: var(--muted); }
+    .field input, .field textarea { font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; min-width: 0; width: 100%; }
+    .field.wide { grid-column: 1 / -1; }
+    .field textarea { resize: vertical; min-height: 64px; }
+    .empty { padding: 28px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+
+    .add { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .add h2 { grid-column: 1 / -1; }
+    .foot { display: flex; flex-direction: column; gap: 10px; color: var(--muted); font-size: 13px; }
+    .foot textarea { font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 100%; min-height: 90px; }
+    .savebar, .msg { font-size: 12.5px; color: var(--muted); min-height: 1.2em; }
+    .msg { color: var(--accent); }
   </style>
 </head>
 <body>
-  <div class="container">
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">Acesso direto · Belo Horizonte · R1 em março/2028</div>
     <h1>Radar Residência BH</h1>
-    <div id="atualizacao" class="meta">Carregando dados...</div>
-    <div id="lista" class="grid"></div>
-  </div>
+    <p class="sub">Acompanhe os editais das residências médicas de Belo Horizonte para ingresso em 2028. O robô verifica os portais automaticamente e você mantém suas datas, taxas e anotações.</p>
+    <div class="notice"><b>Confirme tudo nos sites oficiais.</b> Editais, vagas e especialidades mudam a cada processo. Consulte também o SisCNRM/MEC para ver os programas credenciados em 2028.</div>
+    <div class="sync-bar">
+      <span class="sync-pill" id="sync-status">Sincronizando com o robô…</span>
+      <span id="sync-meta">Última verificação: aguardando</span>
+    </div>
+  </header>
 
-  <script>
-    async function carregar() {
-      const resp = await fetch('./data/monitor.json?t=' + Date.now());
-      const dados = await resp.json();
-      document.getElementById('atualizacao').textContent = 'Última verificação do robô: ' + dados.ultima_atualizacao;
+  <div class="countdown" id="countdown" role="status"></div>
+  <div class="stats" id="stats"></div>
 
-      const lista = document.getElementById('lista');
-      lista.innerHTML = '';
+  <section class="block">
+    <h2>Janela provável de 2027</h2>
+    <div class="scroll">
+      <div class="tl" id="timeline"></div>
+      <div class="legend">
+        <span><i class="e"></i>Edital</span>
+        <span><i class="p"></i>Janela da prova</span>
+        <span><i class="k"></i>Data da prova que você informou</span>
+      </div>
+    </div>
+  </section>
 
-      if (!dados.hospitais.length) {
-        lista.innerHTML = '<p>O robô ainda não rodou. Vá na aba Ações do GitHub para testar agora.</p>';
-        return;
-      }
+  <section class="block">
+    <h2>Instituições</h2>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Buscar instituição ou especialidade" aria-label="Buscar instituição ou especialidade">
+      <select id="spec" aria-label="Filtrar por especialidade"></select>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por status"></div>
+    <div class="list" id="list"></div>
+  </section>
 
-      dados.hospitais.forEach(h => {
-        const salvo = JSON.parse(localStorage.getItem('nota_' + h.id) || '{"data":"","nota":""}');
-        const card = document.createElement('div');
-        card.className = 'card' + (h.mencao_2028 || h.mudou ? ' destaque' : '');
+  <form class="add" id="addForm">
+    <h2>Adicionar instituição</h2>
+    <label class="field">Nome<input id="add-name" required placeholder="Ex.: Hospital Lifecenter"></label>
+    <label class="field">Período provável da prova<input id="add-period" placeholder="Ex.: Novembro/2027"></label>
+    <label class="field wide">Especialidades de acesso direto (separe por vírgula)<input id="add-areas" placeholder="Clínica Médica, Pediatria"></label>
+    <div class="btnrow" style="grid-column:1/-1"><button class="btn primary" type="submit">Adicionar à lista</button></div>
+  </form>
 
-        let badge = '<span class="badge neutro">Sem menção a 2028 ainda</span>';
-        if (h.erro) badge = `<span class="badge erro">${h.erro}</span>`;
-        else if (h.mencao_2028) badge = '<span class="badge ok">Menção a 2028 encontrada!</span>';
+  <footer class="foot">
+    <div class="savebar" id="savebar"></div>
+    <div class="btnrow">
+      <button class="btn" id="btn-sync" type="button">Atualizar dados do robô agora</button>
+      <button class="btn" id="btn-csv" type="button">Baixar planilha (CSV)</button>
+      <button class="btn" id="btn-copy" type="button">Copiar backup</button>
+      <button class="btn" id="btn-import" type="button">Importar backup</button>
+      <button class="btn" id="btn-reset" type="button">Restaurar lista original</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+    <textarea id="io" hidden aria-label="Backup em JSON" placeholder="Cole aqui o backup em JSON e use Importar de novo"></textarea>
+  </footer>
+</div>
 
-        const linksHtml = h.links_encontrados.length
-          ? '<ul>' + h.links_encontrados.map(l => `<li><a href="${l.url}" target="_blank">${l.texto || l.url}</a></li>`).join('') + '</ul>'
-          : '';
+<script>
+(function () {
+  var STATUS = ["Aguardando edital", "Edital publicado", "Inscrito", "Prova realizada", "Descartado"];
+  var LS = "radar-residencia-bh-v2";
+  var MONTHS = ["Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
-        card.innerHTML = `
-          <h2><a href="${h.url}" target="_blank">${h.nome} ↗</a></h2>
-          ${badge}
-          ${linksHtml}
-          <label>Minha data anotada (prova/inscrição):
-            <input type="date" value="${salvo.data}" data-id="${h.id}" data-campo="data" />
-          </label>
-          <label>Minhas anotações:
-            <textarea rows="2" placeholder="Ex: conferir edital, taxa..." data-id="${h.id}" data-campo="nota">${salvo.nota}</textarea>
-          </label>
-        `;
-        lista.appendChild(card);
-      });
+  function mk(id, name, period, areas, e, p, site) {
+    return {
+      id: id, name: name, period: period, areas: areas,
+      win: { e: e, p: p }, edital: "", inscr: "", prova: "",
+      fee: "", banca: "", site: site || "", notes: "", status: 0,
+      radar: null
+    };
+  }
 
-      lista.addEventListener('input', (e) => {
-        const id = e.target.dataset.id;
-        const campo = e.target.dataset.campo;
-        if (!id) return;
-        const atual = JSON.parse(localStorage.getItem('nota_' + id) || '{"data":"","nota":""}');
-        atual[campo] = e.target.value;
-        localStorage.setItem('nota_' + id, JSON.stringify(atual));
-      });
+  var DEFAULTS = [
+    mk("ufmg", "Hospital das Clínicas da UFMG (processo unificado EBSERH)", "Outubro a dezembro/2027 (edital entre setembro e outubro)", ["Clínica Médica", "Cirurgia Geral", "Pediatria", "Ginecologia e Obstetrícia", "Medicina de Família e Comunidade", "Psiquiatria", "Anestesiologia", "Neurologia", "Dermatologia", "Radiologia"], [9, 10], [10, 12], "https://www.gov.br/ebserh/pt-br/hospitais-universitarios/regiao-sudeste/hc-ufmg"),
+    mk("fhemig", "FHEMIG (Hospital João XXIII, Eduardo de Menezes, Maria Amélia Lins e outros)", "Outubro a novembro/2027 (edital entre agosto e setembro)", ["Clínica Médica", "Cirurgia Geral", "Pediatria", "Ortopedia e Traumatologia", "Medicina de Emergência", "Anestesiologia", "Psiquiatria", "Infectologia"], [8, 9], [10, 11], "https://www.fhemig.mg.gov.br"),
+    mk("sesmg", "SES-MG / Escola de Saúde Pública de MG", "Outubro a novembro/2027", ["Medicina de Família e Comunidade", "Clínica Médica", "Pediatria", "Ginecologia e Obstetrícia", "Cirurgia Geral", "Psiquiatria"], null, [10, 11], "https://www.esp.mg.gov.br"),
+    mk("santacasa", "Santa Casa de Belo Horizonte", "Outubro a novembro/2027 (edital entre setembro e outubro)", ["Clínica Médica", "Cirurgia Geral", "Pediatria", "Ginecologia e Obstetrícia", "Anestesiologia", "Ortopedia", "Oftalmologia", "Otorrinolaringologia", "Radiologia"], [9, 10], [10, 11], "https://santacasabh.org.br"),
+    mk("feliciorocho", "Hospital Felício Rocho", "Outubro a novembro/2027", ["Clínica Médica", "Cirurgia Geral", "Ortopedia", "Anestesiologia", "Radiologia", "Oftalmologia", "Neurologia"], null, [10, 11], "https://www.feliciorocho.org.br"),
+    mk("materdei", "Hospital Mater Dei", "Outubro a novembro/2027", ["Clínica Médica", "Cirurgia Geral", "Pediatria", "Ginecologia e Obstetrícia", "Anestesiologia", "Radiologia"], null, [10, 11], "https://www.materdei.com.br"),
+    mk("odilon", "Hospital Municipal Odilon Behrens (PBH)", "Outubro a novembro/2027", ["Clínica Médica", "Cirurgia Geral", "Pediatria", "Ginecologia e Obstetrícia", "Medicina de Emergência", "Medicina de Família e Comunidade"], null, [10, 11], "https://prefeitura.pbh.gov.br/saude/hob"),
+    mk("ipsemg", "Hospital Governador Israel Pinheiro (IPSEMG)", "Setembro a novembro/2027", ["Clínica Médica", "Cirurgia Geral", "Ortopedia", "Anestesiologia", "Oftalmologia", "Otorrinolaringologia"], null, [9, 11], "https://www.ipsemg.mg.gov.br"),
+    mk("hucm", "Hospital Universitário Ciências Médicas (HUCM)", "Setembro a novembro/2027", ["Clínica Médica", "Cirurgia Geral", "Pediatria", "Ginecologia e Obstetrícia", "Medicina de Família e Comunidade"], null, [9, 11], "https://www.feluma.org.br"),
+    mk("madreteresa", "Hospital Madre Teresa / Hospital da Baleia / Hospital Sofia Feldman", "Outubro a dezembro/2027 (a confirmar)", ["Clínica Médica", "Pediatria", "Ginecologia e Obstetrícia", "Cirurgia Geral"], null, [10, 12], "https://www.hospitalmadreteresa.org.br")
+  ];
+
+  var items = clone(DEFAULTS);
+  var filters = { q: "", spec: "", status: -1 };
+  var open = {};
+
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmt(d) {
+    if (!d) return "";
+    var p = d.split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : d;
+  }
+  function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function daysTo(d) { return Math.round((d - today()) / 864e5); }
+  function parseD(s) { var p = (s || "").split("-"); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+  function plural(n, a, b) { return n === 1 ? a : b; }
+  function normKey(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
+  }
+
+  function sanitize(arr) {
+    if (!Array.isArray(arr)) return null;
+    var out = [];
+    arr.forEach(function (it) {
+      if (!it || typeof it !== "object" || typeof it.name !== "string") return;
+      var base = {
+        id: "x" + Math.random().toString(36).slice(2, 8),
+        name: "", period: "", areas: [], win: { e: null, p: null },
+        edital: "", inscr: "", prova: "", fee: "", banca: "", site: "", notes: "", status: 0, radar: null
+      };
+      for (var k in base) if (it[k] !== undefined && it[k] !== null) base[k] = it[k];
+      if (!Array.isArray(base.areas)) base.areas = [];
+      base.areas = base.areas.map(String);
+      base.status = Math.max(0, Math.min(4, parseInt(base.status, 10) || 0));
+      ["edital", "inscr", "prova"].forEach(function (k) { base[k] = /^\d{4}-\d{2}-\d{2}$/.test(base[k]) ? base[k] : ""; });
+      ["name", "period", "fee", "banca", "site", "notes", "id"].forEach(function (k) { base[k] = String(base[k]); });
+      out.push(base);
+    });
+    return out.length ? out : null;
+  }
+
+  function readLocal() {
+    try { var r = localStorage.getItem(LS); return r ? sanitize(JSON.parse(r).items) : null; }
+    catch (e) { return null; }
+  }
+  function writeLocal() {
+    try { localStorage.setItem(LS, JSON.stringify({ items: items })); } catch (e) {}
+  }
+  function save() {
+    writeLocal();
+    $("savebar").textContent = "Suas alterações manuais ficam salvas neste navegador.";
+  }
+
+  function matchHospital(item, h) {
+    var ids = [normKey(item.id), normKey(item.name)];
+    var hId = normKey(h.id || "");
+    var hNome = normKey(h.nome || "");
+    if (hId && ids.some(function (x) { return x.indexOf(hId) >= 0 || hId.indexOf(x) >= 0; })) return true;
+    if (hNome && (ids.some(function (x) { return x.indexOf(hNome) >= 0 || hNome.indexOf(x) >= 0; }))) return true;
+    if (h.url && item.site) {
+      var u1 = h.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "").toLowerCase();
+      var u2 = item.site.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "").toLowerCase();
+      if (u1 && u2 && (u1 === u2 || u2.indexOf(u1) >= 0 || u1.indexOf(u2) >= 0)) return true;
     }
-    carregar();
-  </script>
+    return false;
+  }
+
+  async function syncMonitor() {
+    $("sync-status").textContent = "Consultando data/monitor.json…";
+    try {
+      var resp = await fetch("./data/monitor.json?t=" + Date.now(), { cache: "no-store" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var dados = await resp.json();
+      var listaRobô = Array.isArray(dados.hospitais) ? dados.hospitais : [];
+
+      listaRobô.forEach(function (h) {
+        var alvo = items.find(function (it) { return matchHospital(it, h); });
+        var radarInfo = {
+          mencao_2028: !!h.mencao_2028,
+          mudou: !!h.mudou,
+          erro: h.erro || null,
+          url: h.url || "",
+          links_encontrados: Array.isArray(h.links_encontrados) ? h.links_encontrados : []
+        };
+
+        if (alvo) {
+          alvo.radar = radarInfo;
+          if (!alvo.site && h.url) alvo.site = h.url;
+          if (h.mencao_2028 && alvo.status === 0) alvo.status = 1;
+        } else {
+          items.push({
+            id: "r-" + normKey(h.id || h.nome || Math.random().toString(36).slice(2, 7)),
+            name: h.nome || h.id || "Instituição monitorada",
+            period: "Monitorado automaticamente",
+            areas: [],
+            win: { e: null, p: null },
+            edital: "", inscr: "", prova: "", fee: "", banca: "",
+            site: h.url || "",
+            notes: "",
+            status: h.mencao_2028 ? 1 : 0,
+            radar: radarInfo
+          });
+        }
+      });
+
+      writeLocal();
+      renderAll();
+      $("sync-status").textContent = "Conectado ao robô automático";
+      $("sync-meta").textContent = "Última verificação: " + (dados.ultima_atualizacao || "agora");
+    } catch (e) {
+      $("sync-status").textContent = "Sem leitura direta de data/monitor.json (modo local)";
+      $("sync-meta").textContent = "Se abriu como arquivo local, publique no GitHub Pages para ler o JSON.";
+    }
+  }
+
+  function renderCountdown() {
+    var el = $("countdown");
+    var start = new Date(2027, 6, 1);
+    var upcoming = items.filter(function (i) { var d = parseD(i.prova); return d && daysTo(d) >= 0 && i.status !== 4; })
+      .sort(function (a, b) { return parseD(a.prova) - parseD(b.prova); })[0];
+    var html;
+    if (upcoming) {
+      var n = daysTo(parseD(upcoming.prova));
+      html = '<span class="big">' + n + ' ' + plural(n, "dia", "dias") + '</span><span class="txt">para a próxima prova que você marcou: <b>' + esc(upcoming.name) + '</b>, em ' + fmt(upcoming.prova) + '.</span>';
+    } else {
+      var d = daysTo(start);
+      if (d > 0) html = '<span class="big">' + d + ' ' + plural(d, "dia", "dias") + '</span><span class="txt">para <b>1º de julho de 2027</b>, quando os primeiros editais costumam sair. O robô já monitora os portais diariamente.</span>';
+      else html = '<span class="big">Hora de monitorar</span><span class="txt">A temporada de editais para ingresso em 2028 está ativa. Confira os destaques do robô e registre suas datas.</span>';
+    }
+    el.innerHTML = html;
+  }
+
+  function renderStats() {
+    var tot = items.filter(function (i) { return i.status !== 4; }).length;
+    var pub = items.filter(function (i) { return i.status === 1 || (i.radar && i.radar.mencao_2028); }).length;
+    var ins = items.filter(function (i) { return i.status === 2; });
+    var fee = ins.reduce(function (s, i) { var v = parseFloat(String(i.fee).replace(",", ".")); return s + (isNaN(v) ? 0 : v); }, 0);
+    var cells = [
+      [tot, "em acompanhamento"],
+      [pub, plural(pub, "com menção/edital", "com menções/editais")],
+      [ins.length, plural(ins.length, "inscrição feita", "inscrições feitas")],
+      [fee.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }), "em taxas (inscritos)"]
+    ];
+    $("stats").innerHTML = cells.map(function (c) {
+      return '<div class="stat"><div class="n">' + esc(c[0]) + '</div><div class="l">' + esc(c[1]) + '</div></div>';
+    }).join("");
+  }
+
+  function renderTimeline() {
+    var h = '<div class="tl-head"><div></div><div class="tl-months">' + MONTHS.map(function (m) { return "<span>" + m + "/27</span>"; }).join("") + "</div></div>";
+    items.forEach(function (i) {
+      var off = i.status === 4 ? " off" : "";
+      var bars = "";
+      if (i.win && i.win.e) bars += '<div class="bar e' + off + '" style="left:' + ((i.win.e[0] - 7) / 6 * 100) + "%;width:" + ((i.win.e[1] - i.win.e[0] + 1) / 6 * 100) + '%"></div>';
+      if (i.win && i.win.p) bars += '<div class="bar p' + off + '" style="left:' + ((i.win.p[0] - 7) / 6 * 100) + "%;width:" + ((i.win.p[1] - i.win.p[0] + 1) / 6 * 100) + '%"></div>';
+      var d = parseD(i.prova);
+      if (d && d.getFullYear() === 2027 && d.getMonth() >= 6) {
+        var dim = new Date(2027, d.getMonth() + 1, 0).getDate();
+        bars += '<div class="pin" title="Prova em ' + fmt(i.prova) + '" style="left:calc(' + ((d.getMonth() - 6 + (d.getDate() - 1) / dim) / 6 * 100) + '% - 2px)"></div>';
+      }
+      h += '<div class="tl-row"><div class="tl-name" title="' + esc(i.name) + '">' + esc(shortName(i.name)) + '</div><div class="tl-track">' + bars + "</div></div>";
+    });
+    $("timeline").innerHTML = h;
+  }
+
+  function shortName(n) {
+    return n.replace(/\s*\(.*$/, "").replace(/^Hospital (Municipal |Universitário |Governador )?/, "H. $1").replace(/\s*\/.*$/, "");
+  }
+
+  function specList() {
+    var set = {};
+    items.forEach(function (i) { i.areas.forEach(function (a) { set[a] = (set[a] || 0) + 1; }); });
+    return Object.keys(set).sort(function (a, b) { return a.localeCompare(b, "pt-BR"); });
+  }
+
+  function renderTools() {
+    var sel = $("spec");
+    var cur = filters.spec;
+    sel.innerHTML = '<option value="">Todas as especialidades</option>' + specList().map(function (s) {
+      return '<option value="' + esc(s) + '"' + (s === cur ? " selected" : "") + ">" + esc(s) + "</option>";
+    }).join("");
+    var chips = [{ v: -1, t: "Todos" }].concat(STATUS.map(function (s, k) { return { v: k, t: s }; }));
+    $("chips").innerHTML = chips.map(function (c) {
+      return '<button type="button" class="chip" data-st="' + c.v + '" aria-pressed="' + (filters.status === c.v) + '">' + esc(c.t) + "</button>";
+    }).join("");
+  }
+
+  function visible() {
+    var q = filters.q.trim().toLowerCase();
+    return items.filter(function (i) {
+      if (filters.status >= 0 && i.status !== filters.status) return false;
+      if (filters.spec && i.areas.indexOf(filters.spec) < 0) return false;
+      if (q && (i.name + " " + i.areas.join(" ") + " " + i.period).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+
+  function field(i, key, label, type, extra) {
+    return '<label class="field">' + label + '<input id="f-' + i.id + "-" + key + '" data-id="' + esc(i.id) + '" data-k="' + key + '" type="' + type + '" value="' + esc(i[key]) + '"' + (extra || "") + "></label>";
+  }
+
+  function radarBlock(r) {
+    if (!r) return "";
+    var links = (r.links_encontrados || []).map(function (l) {
+      if (!l || !l.url || !/^https?:\/\//i.test(l.url)) return "";
+      return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.texto || l.url) + "</a></li>";
+    }).filter(Boolean).join("");
+
+    var resumo = r.erro
+      ? esc(r.erro)
+      : (r.mencao_2028 ? "Robô encontrou menção a 2028 no portal." : "Robô verificou o portal (sem menção explícita a 2028 ainda).");
+
+    return '<div class="radar-box"><div><b>Radar automático:</b> ' + resumo + '</div>' + (links ? "<ul>" + links + "</ul>" : "") + "</div>";
+  }
+
+  function card(i) {
+    var isOpen = !!open[i.id];
+    var hit = !!(i.radar && (i.radar.mencao_2028 || i.radar.mudou));
+    var tags = (hit ? ['<span class="tag hit">Novidade no radar</span>'] : [])
+      .concat(i.areas.slice(0, 5).map(function (a) { return '<span class="tag">' + esc(a) + "</span>"; }))
+      .concat(i.areas.length > 5 ? ['<span class="tag more">+' + (i.areas.length - 5) + "</span>"] : [])
+      .join("");
+    var dates = [];
+    if (i.edital) dates.push("Edital: <b>" + fmt(i.edital) + "</b>");
+    if (i.inscr) dates.push("Inscrições: <b>" + fmt(i.inscr) + "</b>");
+    if (i.prova) {
+      var n = daysTo(parseD(i.prova));
+      dates.push("Prova: <b>" + fmt(i.prova) + "</b>" + (n >= 0 ? " (faltam " + n + " " + plural(n, "dia", "dias") + ")" : ""));
+    }
+    var opts = STATUS.map(function (s, k) {
+      return '<option value="' + k + '"' + (k === i.status ? " selected" : "") + ">" + s + "</option>";
+    }).join("");
+    var siteUrl = i.site || (i.radar && i.radar.url) || "";
+
+    return '<article class="card' + (i.status === 4 ? " out" : "") + (hit ? " radar-hit" : "") + '" data-card="' + esc(i.id) + '">' +
+      '<div class="row1"><div class="who"><h3>' + esc(i.name) + '</h3><div class="period">' + esc(i.period || "Período a definir") + '</div></div>' +
+      '<select class="status st-' + i.status + '" data-id="' + esc(i.id) + '" aria-label="Status de ' + esc(i.name) + '">' + opts + "</select></div>" +
+      (tags ? '<div class="tags">' + tags + "</div>" : "") +
+      radarBlock(i.radar) +
+      (dates.length ? '<div class="dates">' + dates.map(function (d) { return "<span>" + d + "</span>"; }).join("") + "</div>" : "") +
+      '<div class="btnrow"><button class="btn" type="button" data-act="toggle" data-id="' + esc(i.id) + '" aria-expanded="' + isOpen + '">' + (isOpen ? "Fechar detalhes" : "Datas e anotações") + "</button>" +
+      (siteUrl && /^https:\/\//i.test(siteUrl) ? '<a class="btn" href="' + esc(siteUrl) + '" target="_blank" rel="noopener">Abrir site</a>' : "") + "</div>" +
+      '<div class="detail"' + (isOpen ? "" : " hidden") + ">" +
+      field(i, "edital", "Data do edital", "date") + field(i, "inscr", "Início das inscrições", "date") + field(i, "prova", "Data da prova", "date") +
+      field(i, "fee", "Taxa de inscrição (R$)", "text", ' inputmode="decimal" placeholder="Ex.: 450,00"') + field(i, "banca", "Banca", "text") + field(i, "site", "Site (https://…)", "url", ' placeholder="https://"') +
+      '<label class="field wide">Anotações<textarea id="f-' + i.id + '-notes" data-id="' + esc(i.id) + '" data-k="notes">' + esc(i.notes) + "</textarea></label>" +
+      '<div class="btnrow wide" style="grid-column:1/-1"><button class="btn danger" type="button" data-act="del" data-id="' + esc(i.id) + '">Remover da lista</button></div></div></article>';
+  }
+
+  function renderList() {
+    var v = visible();
+    $("list").innerHTML = v.length ? v.map(card).join("") : '<div class="empty">Nenhuma instituição com esses filtros.</div>';
+  }
+
+  function renderAll() { renderCountdown(); renderStats(); renderTimeline(); renderTools(); renderList(); }
+
+  function find(id) { return items.filter(function (i) { return i.id === id; })[0]; }
+  function flash(t) { $("msg").textContent = t; }
+
+  $("q").addEventListener("input", function (e) { filters.q = e.target.value; renderList(); });
+  $("spec").addEventListener("change", function (e) { filters.spec = e.target.value; renderList(); });
+  $("chips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-st]"); if (!b) return;
+    filters.status = parseInt(b.getAttribute("data-st"), 10); renderTools(); renderList();
+  });
+  $("list").addEventListener("change", function (e) {
+    var t = e.target, id = t.getAttribute("data-id"), it = id && find(id); if (!it) return;
+    if (t.classList.contains("status")) {
+      it.status = parseInt(t.value, 10); t.className = "status st-" + it.status;
+      t.closest(".card").classList.toggle("out", it.status === 4);
+      save(); renderCountdown(); renderStats(); renderTimeline();
+    }
+  });
+  $("list").addEventListener("input", function (e) {
+    var t = e.target, id = t.getAttribute("data-id"), k = t.getAttribute("data-k"), it = id && k && find(id); if (!it) return;
+    it[k] = t.value; save();
+    if (k === "fee") renderStats();
+    if (k === "prova") { renderCountdown(); renderTimeline(); }
+  });
+  $("list").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+    if (act === "toggle") {
+      open[id] = !open[id];
+      var d = b.closest(".card").querySelector(".detail"); d.hidden = !open[id];
+      b.setAttribute("aria-expanded", open[id]); b.textContent = open[id] ? "Fechar detalhes" : "Datas e anotações";
+    } else if (act === "del") {
+      if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "Toque de novo para remover"; return; }
+      items = items.filter(function (i) { return i.id !== id; }); save(); renderAll();
+    }
+  });
+  $("addForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("add-name").value.trim(); if (!name) return;
+    var areas = $("add-areas").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    items.push({ id: "n" + Date.now().toString(36), name: name, period: $("add-period").value.trim(), areas: areas, win: { e: null, p: null }, edital: "", inscr: "", prova: "", fee: "", banca: "", site: "", notes: "", status: 0, radar: null });
+    $("addForm").reset(); save(); renderAll(); flash("Instituição adicionada.");
+  });
+  $("btn-sync").addEventListener("click", function () { syncMonitor().then(function () { flash("Dados do robô atualizados."); }); });
+  $("btn-copy").addEventListener("click", function () {
+    var json = JSON.stringify({ items: items }, null, 1), ta = $("io");
+    function fallback() { ta.hidden = false; ta.value = json; ta.focus(); ta.select(); flash("Selecione e copie o texto abaixo."); }
+    try { navigator.clipboard.writeText(json).then(function () { flash("Backup copiado. Guarde em um lugar seguro."); }, fallback); } catch (err) { fallback(); }
+  });
+  $("btn-import").addEventListener("click", function () {
+    var ta = $("io");
+    if (ta.hidden || !ta.value.trim()) { ta.hidden = false; ta.value = ""; ta.focus(); flash("Cole o backup no campo e toque em Importar de novo."); return; }
+    try { var s = sanitize(JSON.parse(ta.value).items); if (!s) throw 0; items = s; ta.value = ""; ta.hidden = true; save(); renderAll(); flash("Backup importado."); }
+    catch (err) { flash("Esse texto não é um backup válido."); }
+  });
+  $("btn-reset").addEventListener("click", function () {
+    var b = $("btn-reset");
+    if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "Toque de novo para apagar suas datas"; setTimeout(function () { delete b.dataset.arm; b.textContent = "Restaurar lista original"; }, 4000); return; }
+    delete b.dataset.arm; b.textContent = "Restaurar lista original"; items = clone(DEFAULTS); save(); renderAll(); flash("Lista original restaurada.");
+  });
+  $("btn-csv").addEventListener("click", async function () {
+    var head = ["Instituição", "Período provável", "Especialidades", "Status", "Data do edital", "Início das inscrições", "Data da prova", "Taxa (R$)", "Banca", "Site", "Anotações"];
+    function c(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+    var rows = items.map(function (i) { return [i.name, i.period, i.areas.join("; "), STATUS[i.status], fmt(i.edital), fmt(i.inscr), fmt(i.prova), i.fee, i.banca, i.site, i.notes].map(c).join(";"); });
+    var csv = "\uFEFF" + [head.map(c).join(";")].concat(rows).join("\r\n");
+    try {
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "residencia-bh-2028.csv"; a.click();
+      URL.revokeObjectURL(url);
+      flash("Planilha baixada.");
+    } catch (err) { var ta = $("io"); ta.hidden = false; ta.value = csv; ta.focus(); ta.select(); flash("Copie o texto abaixo e cole em uma planilha."); }
+  });
+
+  var local = readLocal();
+  if (local) items = local;
+  renderAll();
+  save();
+  syncMonitor();
+})();
+</script>
 </body>
 </html>
