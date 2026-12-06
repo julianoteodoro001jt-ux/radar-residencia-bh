@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar Residência BH</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; color: #1f2937; margin: 0; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin-bottom: 4px; color: #0f172a; }
+    .meta { color: #64748b; font-size: 0.9rem; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border-top: 4px solid #cbd5e1; }
+    .card.destaque { border-top-color: #16a34a; background: #f0fdf4; }
+    .card h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; margin-bottom: 10px; }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.neutro { background: #e2e8f0; color: #475569; }
+    .badge.erro { background: #fee2e2; color: #991b1b; }
+    a { color: #2563eb; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    ul { padding-left: 18px; font-size: 0.9rem; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-top: 12px; color: #475569; }
+    input, textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Radar Residência BH</h1>
+    <div id="atualizacao" class="meta">Carregando dados...</div>
+    <div id="lista" class="grid"></div>
+  </div>
+
+  <script>
+    async function carregar() {
+      const resp = await fetch('./data/monitor.json?t=' + Date.now());
+      const dados = await resp.json();
+      document.getElementById('atualizacao').textContent = 'Última verificação do robô: ' + dados.ultima_atualizacao;
+
+      const lista = document.getElementById('lista');
+      lista.innerHTML = '';
+
+      if (!dados.hospitais.length) {
+        lista.innerHTML = '<p>O robô ainda não rodou. Vá na aba Ações do GitHub para testar agora.</p>';
+        return;
+      }
+
+      dados.hospitais.forEach(h => {
+        const salvo = JSON.parse(localStorage.getItem('nota_' + h.id) || '{"data":"","nota":""}');
+        const card = document.createElement('div');
+        card.className = 'card' + (h.mencao_2028 || h.mudou ? ' destaque' : '');
+
+        let badge = '<span class="badge neutro">Sem menção a 2028 ainda</span>';
+        if (h.erro) badge = `<span class="badge erro">${h.erro}</span>`;
+        else if (h.mencao_2028) badge = '<span class="badge ok">Menção a 2028 encontrada!</span>';
+
+        const linksHtml = h.links_encontrados.length
+          ? '<ul>' + h.links_encontrados.map(l => `<li><a href="${l.url}" target="_blank">${l.texto || l.url}</a></li>`).join('') + '</ul>'
+          : '';
+
+        card.innerHTML = `
+          <h2><a href="${h.url}" target="_blank">${h.nome} ↗</a></h2>
+          ${badge}
+          ${linksHtml}
+          <label>Minha data anotada (prova/inscrição):
+            <input type="date" value="${salvo.data}" data-id="${h.id}" data-campo="data" />
+          </label>
+          <label>Minhas anotações:
+            <textarea rows="2" placeholder="Ex: conferir edital, taxa..." data-id="${h.id}" data-campo="nota">${salvo.nota}</textarea>
+          </label>
+        `;
+        lista.appendChild(card);
+      });
+
+      lista.addEventListener('input', (e) => {
+        const id = e.target.dataset.id;
+        const campo = e.target.dataset.campo;
+        if (!id) return;
+        const atual = JSON.parse(localStorage.getItem('nota_' + id) || '{"data":"","nota":""}');
+        atual[campo] = e.target.value;
+        localStorage.setItem('nota_' + id, JSON.stringify(atual));
+      });
+    }
+    carregar();
+  </script>
+</body>
+</html>
