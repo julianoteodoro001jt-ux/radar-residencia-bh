@@ -1,4 +1,41 @@
 {
-  "ultima_atualizacao": "Aguardando primeira execução do robô",
-  "hospitais": []
+  "ultima_atualizacao": "06/12/2026 às 18:45",
+  "hospitais": [
+    {
+      "id": "psu-mg",
+      "nome": "PSU-MG (AREMG)",
+      "url": "https://www.aremg.org.br",
+      "mencao_2028": false,
+      "links_encontrados": [],
+      "mudou": false,
+      "erro": null
+    },
+    {
+      "id": "fhemig",
+      "nome": "FHEMIG",
+      "url": "https://www.fhemig.mg.gov.br",
+      "mencao_2028": false,
+      "links_encontrados": [],
+      "mudou": false,
+      "erro": null
+    },
+    {
+      "id": "santa-casa-bh",
+      "nome": "Santa Casa BH",
+      "url": "https://santacasabh.org.br",
+      "mencao_2028": false,
+      "links_encontrados": [],
+      "mudou": false,
+      "erro": null
+    },
+    {
+      "id": "felicio-rocho",
+      "nome": "Hospital Felício Rocho",
+      "url": "https://www.feliciorocho.org.br",
+      "mencao_2028": false,
+      "links_encontrados": [],
+      "mudou": false,
+      "erro": null
+    }
+  ]
 }
