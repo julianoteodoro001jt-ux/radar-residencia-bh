@@ -1,5 +1,5 @@
 {
-  "ultima_atualizacao": "08/12/2026 às 11:27",
+  "ultima_atualizacao": "09/12/2026 às 09:35",
   "hospitais": [
     {
       "id": "psu-mg",
@@ -17,7 +17,7 @@
       "mencao_2028": false,
       "links_encontrados": [],
       "mudou": false,
-      "erro": "Não foi possível acessar o site (HTTPError)"
+      "erro": null
     },
     {
       "id": "santa-casa-bh",
@@ -35,7 +35,7 @@
       "mencao_2028": false,
       "links_encontrados": [],
       "mudou": false,
-      "erro": "Não foi possível acessar o site (ReadTimeout)"
+      "erro": null
     }
   ]
 }
